@@ -4,7 +4,6 @@ import { Button } from '../../components/common/Button'
 import { Input } from '../../components/common/Input'
 import { useAuth } from '../../hooks/useAuth'
 import { ROUTES } from '../../utils/constants'
-import { validatePassword } from '../../utils/validators'
 import styles from './LoginPage.module.css'
 
 export function LoginPage() {
@@ -20,14 +19,15 @@ export function LoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   const from = location.state?.from?.pathname || ROUTES.play
+  const infoNotice = location.state?.notice || null
 
   async function handleSubmit(event) {
     event.preventDefault()
 
     const trimmedUsername = username.trim()
     const nextErrors = {
-      username: !trimmedUsername ? 'Username is required.' : null,
-      password: validatePassword(password),
+      username: !trimmedUsername ? 'Username or email is required.' : null,
+      password: !password ? 'Password is required.' : null,
     }
     setErrors(nextErrors)
     if (nextErrors.username || nextErrors.password) return
@@ -36,8 +36,12 @@ export function LoginPage() {
     setFormError(null)
     setIsUnverified(false)
     try {
-      await login(trimmedUsername, password)
-      navigate(from, { replace: true })
+      const loggedIn = await login(trimmedUsername, password)
+      if (loggedIn?.mustResetPassword) {
+        navigate(ROUTES.resetPassword, { replace: true, state: { from: { pathname: from } } })
+      } else {
+        navigate(from, { replace: true })
+      }
     } catch (err) {
       if (err.isEmailNotVerified || err.status === 403) {
         setIsUnverified(true)
@@ -54,6 +58,12 @@ export function LoginPage() {
       <p className="eyebrow">Member entrance</p>
       <h1 className={styles.title}>Welcome back</h1>
 
+      {infoNotice && (
+        <div className={styles.infoNotice} role="status">
+          {infoNotice}
+        </div>
+      )}
+
       {isUnverified && (
         <div className={styles.unverifiedNotice} role="alert">
           <p>
@@ -69,7 +79,7 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} noValidate>
         <Input
           id="login-username"
-          label="Username"
+          label="Username or Email"
           type="text"
           autoComplete="username"
           value={username}
@@ -85,6 +95,12 @@ export function LoginPage() {
           error={errors.password}
           onChange={(event) => setPassword(event.target.value)}
         />
+
+        <div className={styles.forgotRow}>
+          <Link to={ROUTES.forgotPassword} state={location.state} className={styles.forgotLink}>
+            Forgot password?
+          </Link>
+        </div>
 
         {formError && (
           <p className={styles.formError} role="alert">

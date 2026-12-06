@@ -99,6 +99,12 @@ function normalizeUser(rawUser, extra = {}) {
   const resolvedRole = normalizeUserRole(
     unwrapped?.role ?? mergedSource.role ?? extra?.role ?? jwtUser.role,
   )
+  const mustResetPassword =
+    unwrapped?.mustResetPassword !== undefined
+      ? Boolean(unwrapped.mustResetPassword)
+      : mergedSource.mustResetPassword !== undefined
+        ? Boolean(mergedSource.mustResetPassword)
+        : Boolean(extra?.mustResetPassword)
 
   return {
     ...mergedSource,
@@ -106,6 +112,7 @@ function normalizeUser(rawUser, extra = {}) {
     email,
     username,
     role: resolvedRole,
+    mustResetPassword,
     handle: username || (email ? handleFromEmail(email) : 'Player'),
     score,
   }
@@ -272,7 +279,10 @@ export async function login({ username, password }) {
   const session = await authApi.loginApi({ username, password })
   storeTokens(session.accessToken, session.refreshToken)
 
-  let fullUser = normalizeUser(session.user, { username })
+  let fullUser = normalizeUser(session.user, {
+    username,
+    mustResetPassword: Boolean(session.mustResetPassword ?? session.user?.mustResetPassword),
+  })
   try {
     // Enrich with email & stats from profile if available
     const profile = await authApi.getUserProfileApi()
@@ -285,6 +295,42 @@ export async function login({ username, password }) {
 
   writeSession(fullUser)
   return fullUser
+}
+
+/**
+ * Request a one-time temporary password by email
+ */
+export async function forgotPassword(payload) {
+  return authApi.forgotPasswordApi(payload)
+}
+
+/**
+ * Complete mandatory password reset and refresh stored session tokens
+ */
+export async function completePasswordReset({ newPassword }) {
+  const response = await authApi.completePasswordResetApi({ newPassword })
+  if (response?.accessToken) {
+    storeTokens(response.accessToken, response.refreshToken)
+  }
+  const existingSession = readRawSession() || {}
+  const updatedUser = normalizeUser(
+    { ...(response?.user || {}), mustResetPassword: false },
+    existingSession,
+  )
+  if (updatedUser) {
+    writeSession(updatedUser)
+  }
+  return {
+    message: response?.message || 'Password updated successfully.',
+    user: updatedUser,
+  }
+}
+
+/**
+ * Reset password using a legacy reset token
+ */
+export async function resetPasswordWithToken({ token, password }) {
+  return authApi.resetPasswordWithTokenApi({ token, password })
 }
 
 /**

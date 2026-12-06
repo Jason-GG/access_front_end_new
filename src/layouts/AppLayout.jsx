@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Footer } from '../components/common/Footer'
 import { Navbar } from '../components/common/Navbar'
+import { useAuth } from '../hooks/useAuth'
+import { ROUTES } from '../utils/constants'
 
 const BUNDLE_RELOAD_GUARD_KEY = 'access-chess:bundle-reload'
 
@@ -31,6 +33,7 @@ async function reloadIfNewBundleDeployed() {
 }
 
 export function AppLayout() {
+  const { user } = useAuth()
   const location = useLocation()
 
   useEffect(() => {
@@ -47,6 +50,10 @@ export function AppLayout() {
     document.addEventListener('visibilitychange', handleVisibility)
     return () => document.removeEventListener('visibilitychange', handleVisibility)
   }, [])
+
+  if (user?.mustResetPassword) {
+    return <Navigate to={ROUTES.resetPassword} replace state={{ from: location }} />
+  }
 
   return (
     <>

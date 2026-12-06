@@ -2,12 +2,46 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   deleteAdminUserApi,
   listAdminUsersApi,
+  resetAdminUserPasswordApi,
   updateAdminUserRoleApi,
 } from '../../api/adminApi'
 import { Button } from '../../components/common/Button'
+import { Modal } from '../../components/common/Modal'
 import { useAuth } from '../../hooks/useAuth'
 import { cx, formatDateTime, normalizeUserRole } from '../../utils/helpers'
 import styles from './AdminUsersPage.module.css'
+
+const TEMP_PWD_UPPER = 'ABCDEFGHJKLMNPQRSTUVWXYZ'
+const TEMP_PWD_LOWER = 'abcdefghjkmnpqrstuvwxyz'
+const TEMP_PWD_DIGITS = '23456789'
+const TEMP_PWD_ALL = `${TEMP_PWD_UPPER}${TEMP_PWD_LOWER}${TEMP_PWD_DIGITS}`
+
+function secureRandomIndex(max) {
+  if (typeof window !== 'undefined' && window.crypto?.getRandomValues) {
+    const arr = new Uint32Array(1)
+    window.crypto.getRandomValues(arr)
+    return arr[0] % max
+  }
+  return Math.floor(Math.random() * max)
+}
+
+function generateClientTemporaryPassword(length = 12) {
+  const chars = [
+    TEMP_PWD_UPPER[secureRandomIndex(TEMP_PWD_UPPER.length)],
+    TEMP_PWD_LOWER[secureRandomIndex(TEMP_PWD_LOWER.length)],
+    TEMP_PWD_DIGITS[secureRandomIndex(TEMP_PWD_DIGITS.length)],
+  ]
+  while (chars.length < length) {
+    chars.push(TEMP_PWD_ALL[secureRandomIndex(TEMP_PWD_ALL.length)])
+  }
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = secureRandomIndex(i + 1)
+    const tmp = chars[i]
+    chars[i] = chars[j]
+    chars[j] = tmp
+  }
+  return chars.join('')
+}
 
 const ROLE_FILTERS = [
   { key: 'all', label: 'All Members' },
@@ -16,7 +50,7 @@ const ROLE_FILTERS = [
 ]
 
 export function AdminUsersPage() {
-  const { user: currentUser } = useAuth()
+  const { user: currentUser, refreshUser } = useAuth()
 
   const [users, setUsers] = useState([])
   const [nextCursor, setNextCursor] = useState(null)
@@ -30,6 +64,18 @@ export function AdminUsersPage() {
   const [pendingUserId, setPendingUserId] = useState(null)
   const [statusMessage, setStatusMessage] = useState(null)
   const [errorMessage, setErrorMessage] = useState(null)
+
+  // Admin password reset modal state
+  const [resetTarget, setResetTarget] = useState(null)
+  const [resetMode, setResetMode] = useState('set')
+  const [resetPasswordInput, setResetPasswordInput] = useState('')
+  const [resetConfirmInput, setResetConfirmInput] = useState('')
+  const [showResetPassword, setShowResetPassword] = useState(false)
+  const [requireResetOnLogin, setRequireResetOnLogin] = useState(true)
+  const [sendResetEmail, setSendResetEmail] = useState(false)
+  const [resetSubmitting, setResetSubmitting] = useState(false)
+  const [resetError, setResetError] = useState(null)
+  const [copiedPassword, setCopiedPassword] = useState(false)
 
   const fetchUsers = useCallback(async ({ cursor = null, append = false } = {}) => {
     if (append) {
@@ -161,6 +207,107 @@ export function AdminUsersPage() {
       setErrorMessage(err?.message || `Failed to update role for ${targetUser.username}.`)
     } finally {
       setPendingUserId(null)
+    }
+  }
+
+  function openResetModal(targetUser) {
+    const isSelfTarget = String(targetUser.id) === String(currentUser?.id)
+    setResetTarget(targetUser)
+    setResetMode('set')
+    setResetPasswordInput('')
+    setResetConfirmInput('')
+    setShowResetPassword(false)
+    setRequireResetOnLogin(!isSelfTarget)
+    setSendResetEmail(false)
+    setResetError(null)
+    setCopiedPassword(false)
+  }
+
+  function closeResetModal() {
+    if (resetSubmitting) return
+    setResetTarget(null)
+    setResetError(null)
+    setCopiedPassword(false)
+  }
+
+  function handleGenerateTempPassword() {
+    const generated = generateClientTemporaryPassword(12)
+    setResetPasswordInput(generated)
+    setResetConfirmInput(generated)
+    setShowResetPassword(true)
+    setResetError(null)
+    setCopiedPassword(false)
+  }
+
+  async function handleCopyGeneratedPassword() {
+    if (!resetPasswordInput) return
+    try {
+      await navigator.clipboard.writeText(resetPasswordInput)
+      setCopiedPassword(true)
+      setTimeout(() => setCopiedPassword(false), 2000)
+    } catch {
+      // Clipboard API unavailable; user can copy manually from visible field
+    }
+  }
+
+  async function handleResetPasswordSubmit(event) {
+    event.preventDefault()
+    if (!resetTarget?.id) return
+
+    setResetError(null)
+    let payload
+    if (resetMode === 'email_temp') {
+      if (!resetTarget.email) {
+        setResetError('This user does not have an email address on file.')
+        return
+      }
+      payload = { mode: 'email_temp' }
+    } else {
+      if (!resetPasswordInput || resetPasswordInput.length < 8) {
+        setResetError('Password must be at least 8 characters.')
+        return
+      }
+      if (resetPasswordInput.length > 128) {
+        setResetError('Password cannot exceed 128 characters.')
+        return
+      }
+      if (resetPasswordInput !== resetConfirmInput) {
+        setResetError('Password and confirmation do not match.')
+        return
+      }
+      payload = {
+        mode: 'set',
+        password: resetPasswordInput,
+        requirePasswordChange: requireResetOnLogin,
+        sendEmail: Boolean(resetTarget.email) && sendResetEmail,
+      }
+    }
+
+    setResetSubmitting(true)
+    setStatusMessage(null)
+    setErrorMessage(null)
+    try {
+      const res = await resetAdminUserPasswordApi(resetTarget.id, payload)
+      setUsers((prev) =>
+        prev.map((item) =>
+          item.id === resetTarget.id
+            ? {
+                ...item,
+                mustResetPassword: Boolean(res?.mustResetPassword),
+              }
+            : item,
+        ),
+      )
+      setStatusMessage(res?.message || `Password reset for ${resetTarget.username}.`)
+      const wasSelf = String(resetTarget.id) === String(currentUser?.id)
+      setResetTarget(null)
+      if (wasSelf && res?.mustResetPassword) {
+        await refreshUser()
+      }
+    } catch (err) {
+      setResetError(err?.message || `Failed to reset password for ${resetTarget.username}.`)
+    } finally {
+      setResetSubmitting(false)
     }
   }
 
@@ -310,7 +457,7 @@ export function AdminUsersPage() {
                       <th>Score</th>
                       <th>Joined</th>
                       <th>Role</th>
-                      <th className={styles.actionsHeader}>Manage Role</th>
+                      <th className={styles.actionsHeader}>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -347,6 +494,9 @@ export function AdminUsersPage() {
                                     {member.username}
                                   </span>
                                   {isSelf && <span className={styles.youTag}>You</span>}
+                                  {member.mustResetPassword && (
+                                    <span className={styles.resetPendingTag}>Reset Required</span>
+                                  )}
                                 </div>
                                 <span className={styles.memberId}>{member.id}</span>
                               </div>
@@ -389,6 +539,16 @@ export function AdminUsersPage() {
 
                           <td className={styles.actionsCell}>
                             <div className={styles.actionButtons}>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className={styles.resetPwdBtn}
+                                disabled={isBusy}
+                                onClick={() => openResetModal(member)}
+                              >
+                                Reset Password
+                              </Button>
                               {isTargetAdmin ? (
                                 isSelf ? (
                                   <span className={styles.selfProtectedNote}>
@@ -453,6 +613,192 @@ export function AdminUsersPage() {
           </div>
         </div>
       </section>
+
+      <Modal
+        open={Boolean(resetTarget)}
+        title="Reset User Password"
+        onClose={closeResetModal}
+      >
+        {resetTarget && (
+          <form className={styles.resetForm} onSubmit={handleResetPasswordSubmit} noValidate>
+            <div className={styles.resetTargetBox}>
+              <div className={styles.resetTargetTop}>
+                <strong>{resetTarget.username}</strong>
+                <span
+                  className={cx(
+                    styles.roleBadge,
+                    normalizeUserRole(resetTarget.role) === 'admin'
+                      ? styles.roleAdmin
+                      : styles.roleUser,
+                  )}
+                >
+                  {normalizeUserRole(resetTarget.role)}
+                </span>
+              </div>
+              <span className={styles.resetTargetEmail}>
+                {resetTarget.email || 'No email address on file'}
+              </span>
+            </div>
+
+            <div className={styles.modeTabs} role="tablist" aria-label="Password reset method">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resetMode === 'set'}
+                className={cx(styles.modeTab, resetMode === 'set' && styles.modeTabActive)}
+                onClick={() => {
+                  setResetMode('set')
+                  setResetError(null)
+                }}
+              >
+                Set Password
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={resetMode === 'email_temp'}
+                disabled={!resetTarget.email}
+                title={
+                  !resetTarget.email
+                    ? 'User has no email address on file'
+                    : 'Generate and email a temporary password'
+                }
+                className={cx(styles.modeTab, resetMode === 'email_temp' && styles.modeTabActive)}
+                onClick={() => {
+                  setResetMode('email_temp')
+                  setResetError(null)
+                }}
+              >
+                Email Temp Password
+              </button>
+            </div>
+
+            {resetMode === 'set' ? (
+              <>
+                <div className={styles.modalField}>
+                  <div className={styles.modalFieldHeader}>
+                    <label htmlFor="admin-reset-password" className={styles.modalLabel}>
+                      New / Temporary Password
+                    </label>
+                    <div className={styles.modalInlineLinks}>
+                      <button
+                        type="button"
+                        className={styles.inlineLinkBtn}
+                        onClick={handleGenerateTempPassword}
+                      >
+                        Generate
+                      </button>
+                      {resetPasswordInput && (
+                        <button
+                          type="button"
+                          className={styles.inlineLinkBtn}
+                          onClick={handleCopyGeneratedPassword}
+                        >
+                          {copiedPassword ? 'Copied!' : 'Copy'}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.inlineLinkBtn}
+                        onClick={() => setShowResetPassword((prev) => !prev)}
+                      >
+                        {showResetPassword ? 'Hide' : 'Show'}
+                      </button>
+                    </div>
+                  </div>
+                  <input
+                    id="admin-reset-password"
+                    type={showResetPassword ? 'text' : 'password'}
+                    className={styles.modalInput}
+                    placeholder="At least 8 characters"
+                    value={resetPasswordInput}
+                    autoComplete="new-password"
+                    onChange={(e) => {
+                      setResetPasswordInput(e.target.value)
+                      if (resetError) setResetError(null)
+                    }}
+                  />
+                </div>
+
+                <div className={styles.modalField}>
+                  <label htmlFor="admin-reset-confirm" className={styles.modalLabel}>
+                    Confirm Password
+                  </label>
+                  <input
+                    id="admin-reset-confirm"
+                    type={showResetPassword ? 'text' : 'password'}
+                    className={styles.modalInput}
+                    placeholder="Repeat password"
+                    value={resetConfirmInput}
+                    autoComplete="new-password"
+                    onChange={(e) => {
+                      setResetConfirmInput(e.target.value)
+                      if (resetError) setResetError(null)
+                    }}
+                  />
+                </div>
+
+                <label className={styles.checkboxRow}>
+                  <input
+                    type="checkbox"
+                    checked={requireResetOnLogin}
+                    onChange={(e) => setRequireResetOnLogin(e.target.checked)}
+                  />
+                  <span>Require password change on next sign-in</span>
+                </label>
+
+                {resetTarget.email && (
+                  <label className={styles.checkboxRow}>
+                    <input
+                      type="checkbox"
+                      checked={sendResetEmail}
+                      onChange={(e) => setSendResetEmail(e.target.checked)}
+                    />
+                    <span>Also email this password to {resetTarget.email}</span>
+                  </label>
+                )}
+              </>
+            ) : (
+              <p className={styles.emailModeInfo}>
+                A strong 12-character temporary password will be generated on the server and emailed
+                to <strong>{resetTarget.email}</strong>. Active sessions for{' '}
+                <strong>{resetTarget.username}</strong> will be signed out and they will be required
+                to set a new password on their next sign-in.
+              </p>
+            )}
+
+            {resetError && (
+              <div className={styles.modalError} role="alert">
+                {resetError}
+              </div>
+            )}
+
+            <div className={styles.modalActions}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={closeResetModal}
+                disabled={resetSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                size="sm"
+                disabled={resetSubmitting}
+              >
+                {resetSubmitting
+                  ? 'Resetting…'
+                  : resetMode === 'email_temp'
+                    ? 'Send Temporary Password'
+                    : 'Reset Password'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { httpClient } from '../services/request'
+import { httpClient } from '../services/request.js'
 
 /**
  * List users (admin only)
@@ -21,6 +21,15 @@ export async function listAdminUsersApi({ limit = 100, cursor, search, role } = 
  */
 export async function updateAdminUserRoleApi(userId, role) {
   return httpClient.patch(`/users/${encodeURIComponent(userId)}/role`, { role })
+}
+
+/**
+ * Reset any user's password (admin only)
+ * @param {string} userId
+ * @param {{ mode?: 'set' | 'email_temp', password?: string, requirePasswordChange?: boolean, sendEmail?: boolean }} payload
+ */
+export async function resetAdminUserPasswordApi(userId, payload) {
+  return httpClient.post(`/users/${encodeURIComponent(userId)}/reset-password`, payload)
 }
 
 /**

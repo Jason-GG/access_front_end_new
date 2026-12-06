@@ -15,5 +15,9 @@ export function ProtectedRoute() {
     return <Navigate to={ROUTES.login} replace state={{ from: location }} />
   }
 
+  if (user.mustResetPassword) {
+    return <Navigate to={ROUTES.resetPassword} replace state={{ from: location }} />
+  }
+
   return <Outlet />
 }

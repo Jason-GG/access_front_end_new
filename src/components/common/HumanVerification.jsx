@@ -14,8 +14,12 @@ export function HumanVerification({
   verifiedToken,
   onVerified,
   onReset,
+  onCancel,
   resetSignal = 0,
   disabled = false,
+  autoFocus = false,
+  subtitle = 'Complete to send code',
+  verifyButtonLabel = 'Verify',
 }) {
   const [challenge, setChallenge] = useState(null)
   const [answer, setAnswer] = useState('')
@@ -24,6 +28,7 @@ export function HumanVerification({
   const [verifying, setVerifying] = useState(false)
   const [error, setError] = useState(null)
   const expiryTimerRef = useRef(null)
+  const inputRef = useRef(null)
   const mountedRef = useRef(true)
 
   const clearExpiryTimer = useCallback(() => {
@@ -61,6 +66,12 @@ export function HumanVerification({
       clearExpiryTimer()
     }
   }, [loadChallenge, clearExpiryTimer])
+
+  useEffect(() => {
+    if (autoFocus && challenge && !loading && !verifiedToken) {
+      inputRef.current?.focus()
+    }
+  }, [autoFocus, challenge, loading, verifiedToken])
 
   // Reload a fresh challenge when parent consumes or invalidates a verification token.
   const prevResetRef = useRef(resetSignal)
@@ -166,16 +177,28 @@ export function HumanVerification({
     <div className={styles.box}>
       <div className={styles.header}>
         <label htmlFor="human-verification-answer" className={styles.label}>
-          Security Verification <span className={styles.requiredTag}>Required before Verify Code</span>
+          Security Verification <span className={styles.requiredTag}>{subtitle}</span>
         </label>
-        <button
-          type="button"
-          className={styles.linkBtn}
-          onClick={loadChallenge}
-          disabled={loading || verifying || disabled}
-        >
-          {loading ? 'Loading…' : 'Refresh'}
-        </button>
+        <div className={styles.headerActions}>
+          <button
+            type="button"
+            className={styles.linkBtn}
+            onClick={loadChallenge}
+            disabled={loading || verifying || disabled}
+          >
+            {loading ? 'Loading…' : 'Refresh'}
+          </button>
+          {onCancel && (
+            <button
+              type="button"
+              className={styles.cancelBtn}
+              onClick={onCancel}
+              disabled={verifying || disabled}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Visually hidden honeypot field for automated bots */}
@@ -208,6 +231,7 @@ export function HumanVerification({
 
         <div className={styles.controls}>
           <input
+            ref={inputRef}
             id="human-verification-answer"
             type="text"
             className={styles.input}
@@ -233,7 +257,7 @@ export function HumanVerification({
             onClick={handleVerify}
             disabled={loading || verifying || disabled || !challenge || !answer.trim()}
           >
-            {verifying ? 'Checking…' : 'Verify'}
+            {verifying ? 'Checking…' : verifyButtonLabel}
           </Button>
         </div>
       </div>

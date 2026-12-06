@@ -16,6 +16,10 @@ export function AdminRoute() {
     return <Navigate to={ROUTES.login} replace state={{ from: location }} />
   }
 
+  if (user.mustResetPassword) {
+    return <Navigate to={ROUTES.resetPassword} replace state={{ from: location }} />
+  }
+
   if (!isAdminUser(user)) {
     return <Navigate to={ROUTES.home} replace />
   }

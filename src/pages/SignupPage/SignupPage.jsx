@@ -31,8 +31,7 @@ export function SignupPage() {
   const [codeErrorMessage, setCodeErrorMessage] = useState(null)
   const [sendingCode, setSendingCode] = useState(false)
   const [cooldown, setCooldown] = useState(0)
-  const [verificationToken, setVerificationToken] = useState(null)
-  const [challengeResetKey, setChallengeResetKey] = useState(0)
+  const [showVerification, setShowVerification] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -43,23 +42,34 @@ export function SignupPage() {
     return () => clearInterval(timer)
   }, [cooldown])
 
-  async function handleSendVerifyCode() {
+  function handleRequestVerifyCode() {
     const emailError = validateEmail(email)
     if (emailError) {
       setErrors((prev) => ({ ...prev, email: emailError }))
+      setShowVerification(false)
       return
     }
-    if (!verificationToken) {
-      setCodeErrorMessage('Please complete the security verification below before clicking Verify Code.')
+    setErrors((prev) => ({ ...prev, email: null }))
+    setFormError(null)
+    setCodeErrorMessage(null)
+    setShowVerification(true)
+  }
+
+  async function handleSendWithVerificationToken(tokenToConsume) {
+    const emailError = validateEmail(email)
+    if (emailError) {
+      setErrors((prev) => ({ ...prev, email: emailError }))
+      setShowVerification(false)
       return
     }
 
+    // Hide the security verification widget immediately once Verify Code is triggered.
+    setShowVerification(false)
     setErrors((prev) => ({ ...prev, email: null }))
     setFormError(null)
     setCodeSentMessage(null)
     setCodeErrorMessage(null)
     setSendingCode(true)
-    const tokenToConsume = verificationToken
     try {
       const res = await sendVerificationCode({
         email: email.trim(),
@@ -67,13 +77,7 @@ export function SignupPage() {
       })
       setCodeSentMessage(res?.message || `Verification code sent to ${email.trim()}.`)
       setCooldown(Number(res?.cooldownSeconds) || 60)
-      setVerificationToken(null)
-      setChallengeResetKey((prev) => prev + 1)
     } catch (err) {
-      // Any token submitted to the server is either consumed or invalid/expired — require a fresh check.
-      setVerificationToken(null)
-      setChallengeResetKey((prev) => prev + 1)
-
       const message = err.message || 'Failed to send verification code.'
       if (err.status === 429 && Number(err.data?.retryAfterSeconds) > 0) {
         const retrySec = Number(err.data.retryAfterSeconds)
@@ -148,8 +152,8 @@ export function SignupPage() {
       <p className="eyebrow">Member Registration</p>
       <h1 className={styles.title}>Sign Up</h1>
       <p className={styles.desc}>
-        Enter your email address, complete the security verification below, then click{' '}
-        <strong>Verify Code</strong> to receive your sign-up code.
+        Enter your email address and click <strong>Verify Code</strong> to complete a quick security
+        check and receive your sign-up code.
       </p>
 
       <form onSubmit={handleSignup} noValidate>
@@ -174,9 +178,8 @@ export function SignupPage() {
             variant="secondary"
             size="md"
             className={styles.verifyCodeBtn}
-            onClick={handleSendVerifyCode}
-            disabled={sendingCode || cooldown > 0 || !email.trim() || !verificationToken}
-            title={!verificationToken ? 'Complete security verification below first' : undefined}
+            onClick={handleRequestVerifyCode}
+            disabled={sendingCode || cooldown > 0 || !email.trim()}
           >
             {sendingCode
               ? 'Sending…'
@@ -186,16 +189,18 @@ export function SignupPage() {
           </Button>
         </div>
 
-        <HumanVerification
-          verifiedToken={verificationToken}
-          resetSignal={challengeResetKey}
-          disabled={sendingCode}
-          onVerified={(token) => {
-            setVerificationToken(token)
-            setCodeErrorMessage(null)
-          }}
-          onReset={() => setVerificationToken(null)}
-        />
+        {showVerification && (
+          <HumanVerification
+            autoFocus
+            disabled={sendingCode}
+            subtitle="Complete to send verification code"
+            verifyButtonLabel="Verify & Send"
+            onVerified={(token) => {
+              void handleSendWithVerificationToken(token)
+            }}
+            onCancel={() => setShowVerification(false)}
+          />
+        )}
 
         {codeSentMessage && (
           <p className={styles.formSuccess} role="status">

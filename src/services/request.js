@@ -301,6 +301,8 @@ export async function request(endpoint, options = {}) {
     cleanEndpoint !== '/auth/send-code' &&
     cleanEndpoint !== '/auth/verification-challenge' &&
     cleanEndpoint !== '/auth/verification-challenge/verify' &&
+    cleanEndpoint !== '/auth/forgot-password' &&
+    cleanEndpoint !== '/auth/reset-password' &&
     cleanEndpoint !== '/auth/verify-email' &&
     cleanEndpoint !== '/auth/resend-verification'
 

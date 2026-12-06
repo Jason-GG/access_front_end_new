@@ -11,6 +11,8 @@ export const ROUTES = {
   donate: '/donate',
   login: '/login',
   signup: '/signup',
+  forgotPassword: '/forgot-password',
+  resetPassword: '/reset-password',
   verifyEmail: '/verify-email',
   profile: '/profile',
   admin: '/admin',

@@ -5,6 +5,7 @@ import { AdminEmailsPage } from '../pages/AdminEmailsPage/AdminEmailsPage'
 import { AdminUsersPage } from '../pages/AdminUsersPage/AdminUsersPage'
 import { CommunityPage } from '../pages/CommunityPage/CommunityPage'
 import { DonatePage } from '../pages/DonatePage/DonatePage'
+import { ForgotPasswordPage } from '../pages/ForgotPasswordPage/ForgotPasswordPage'
 import { FoxPlayPage } from '../pages/FoxPlayPage/FoxPlayPage'
 import { HomePage } from '../pages/HomePage/HomePage'
 import { LearnPage } from '../pages/LearnPage/LearnPage'
@@ -13,6 +14,7 @@ import { NewsPage } from '../pages/NewsPage/NewsPage'
 import { NotFoundPage } from '../pages/NotFoundPage/NotFoundPage'
 import { PlayPage } from '../pages/PlayPage/PlayPage'
 import { ProfilePage } from '../pages/ProfilePage/ProfilePage'
+import { ResetPasswordPage } from '../pages/ResetPasswordPage/ResetPasswordPage'
 import { SignupPage } from '../pages/SignupPage/SignupPage'
 import { VerifyEmailPage } from '../pages/VerifyEmailPage/VerifyEmailPage'
 import { ROUTES } from '../utils/constants'
@@ -50,6 +52,8 @@ export function AppRouter() {
       <Route element={<AuthLayout />}>
         <Route path={ROUTES.login} element={<LoginPage />} />
         <Route path={ROUTES.signup} element={<SignupPage />} />
+        <Route path={ROUTES.forgotPassword} element={<ForgotPasswordPage />} />
+        <Route path={ROUTES.resetPassword} element={<ResetPasswordPage />} />
         <Route path={ROUTES.verifyEmail} element={<VerifyEmailPage />} />
       </Route>
     </Routes>

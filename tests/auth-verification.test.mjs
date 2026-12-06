@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { afterEach, describe, it } from 'node:test'
 import {
+  completePasswordResetApi,
   createVerificationChallengeApi,
+  forgotPasswordApi,
   sendVerificationCodeApi,
   verifyVerificationChallengeApi,
 } from '../src/api/authApi.js'
+import { resetAdminUserPasswordApi } from '../src/api/adminApi.js'
 import { sendVerificationCode } from '../src/services/authService.js'
 import { ApiError } from '../src/services/request.js'
 
@@ -115,5 +118,71 @@ describe('auth verification challenge & send-code API', () => {
         return true
       },
     )
+  })
+
+  it('forwards normalized email and verificationToken on forgot-password', async () => {
+    let capturedUrl = ''
+    let capturedBody = null
+    let capturedHeaders = null
+    globalThis.fetch = async (url, config) => {
+      capturedUrl = url
+      capturedBody = JSON.parse(config.body)
+      capturedHeaders = config.headers
+      return makeJsonResponse(200, {
+        message: 'If an account with that email exists, a one-time temporary password has been sent.',
+        cooldownSeconds: 60,
+      })
+    }
+
+    const token = 'd'.repeat(64)
+    const res = await forgotPasswordApi({
+      email: '  Alice@Example.COM ',
+      verificationToken: ` ${token} `,
+    })
+    assert.match(capturedUrl, /\/auth\/forgot-password$/)
+    assert.equal(capturedHeaders.Authorization, undefined)
+    assert.deepEqual(capturedBody, { email: 'alice@example.com', verificationToken: token })
+    assert.equal(res.cooldownSeconds, 60)
+  })
+
+  it('calls complete-password-reset with newPassword payload', async () => {
+    let capturedUrl = ''
+    let capturedBody = null
+    globalThis.fetch = async (url, config) => {
+      capturedUrl = url
+      capturedBody = JSON.parse(config.body)
+      return makeJsonResponse(200, {
+        message: 'Password updated successfully.',
+        mustResetPassword: false,
+        accessToken: 'new-access',
+        refreshToken: 'new-refresh',
+        user: { id: 'u1', username: 'alice', role: 'user', mustResetPassword: false },
+      })
+    }
+
+    const res = await completePasswordResetApi({ newPassword: 'NewStrongPassword123' })
+    assert.match(capturedUrl, /\/auth\/complete-password-reset$/)
+    assert.deepEqual(capturedBody, { newPassword: 'NewStrongPassword123' })
+    assert.equal(res.mustResetPassword, false)
+  })
+
+  it('calls admin reset-password endpoint with user id and mode payload', async () => {
+    let capturedUrl = ''
+    let capturedBody = null
+    globalThis.fetch = async (url, config) => {
+      capturedUrl = url
+      capturedBody = JSON.parse(config.body)
+      return makeJsonResponse(200, {
+        message: 'Temporary password generated and emailed.',
+        emailSent: true,
+        mustResetPassword: true,
+      })
+    }
+
+    const res = await resetAdminUserPasswordApi('user-42', { mode: 'email_temp' })
+    assert.match(capturedUrl, /\/users\/user-42\/reset-password$/)
+    assert.deepEqual(capturedBody, { mode: 'email_temp' })
+    assert.equal(res.emailSent, true)
+    assert.equal(res.mustResetPassword, true)
   })
 })

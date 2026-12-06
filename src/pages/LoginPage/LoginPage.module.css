@@ -16,6 +16,34 @@
   margin-top: 6px;
 }
 
+.forgotRow {
+  display: flex;
+  justify-content: flex-end;
+  margin: -10px 0 14px;
+}
+
+.forgotLink {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.forgotLink:hover {
+  color: var(--accent-teal-hover);
+}
+
+.infoNotice {
+  background: rgba(27, 115, 64, 0.08);
+  border-left: 3px solid #1b7340;
+  color: #1b7340;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
 .formError {
   color: var(--sale);
   font-size: 14px;

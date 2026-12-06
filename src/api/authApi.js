@@ -74,6 +74,46 @@ export async function loginApi({ username, password }) {
 }
 
 /**
+ * Request a one-time temporary password by email (requires human verification token)
+ * @param {{ email: string, verificationToken?: string, turnstileToken?: string, website?: string }} data
+ * @returns {Promise<{ message: string, cooldownSeconds?: number }>}
+ */
+export async function forgotPasswordApi({ email, verificationToken, turnstileToken, website }) {
+  return httpClient.post(
+    '/auth/forgot-password',
+    {
+      email: email.trim().toLowerCase(),
+      ...(verificationToken ? { verificationToken: verificationToken.trim() } : {}),
+      ...(turnstileToken ? { turnstileToken: turnstileToken.trim() } : {}),
+      ...(website ? { website } : {}),
+    },
+    { skipAuth: true },
+  )
+}
+
+/**
+ * Complete mandatory password reset after signing in with a temporary password
+ * @param {{ newPassword: string }} data
+ * @returns {Promise<{ message: string, user: object, accessToken: string, refreshToken: string, mustResetPassword: boolean }>}
+ */
+export async function completePasswordResetApi({ newPassword }) {
+  return httpClient.post('/auth/complete-password-reset', { newPassword })
+}
+
+/**
+ * Reset password with legacy email token
+ * @param {{ token: string, password: string }} data
+ * @returns {Promise<{ message: string }>}
+ */
+export async function resetPasswordWithTokenApi({ token, password }) {
+  return httpClient.post(
+    '/auth/reset-password',
+    { token: token.trim(), password },
+    { skipAuth: true },
+  )
+}
+
+/**
  * Verify user email address with one-time verification token
  * @param {{ token: string }} param0
  * @returns {Promise<{ message: string }>}

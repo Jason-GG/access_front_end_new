@@ -266,6 +266,18 @@
   border-radius: var(--radius-pill);
 }
 
+.resetPendingTag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #92400e;
+  background: #fef3c7;
+  border: 1px solid #fcd34d;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+}
+
 .memberId {
   font-size: 11px;
   color: var(--mute);
@@ -359,6 +371,166 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.resetPwdBtn {
+  border-color: var(--hairline) !important;
+}
+
+.resetForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resetTargetBox {
+  background: var(--soft-cloud);
+  border: 1px solid var(--hairline);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resetTargetTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.resetTargetEmail {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+.modeTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.modeTab {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.modeTab:hover:not(:disabled) {
+  background: var(--soft-cloud);
+}
+
+.modeTab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.modeTabActive {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--on-primary);
+}
+
+.modeTabActive:hover:not(:disabled) {
+  background: var(--charcoal);
+}
+
+.modalField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modalFieldHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modalLabel {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.modalInlineLinks {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.inlineLinkBtn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-teal);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.modalInput {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.modalInput:focus {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.emailModeInfo {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mute);
+  background: var(--soft-cloud);
+  border-left: 3px solid var(--accent-teal);
+  padding: 12px 14px;
+}
+
+.emailModeInfo strong {
+  color: var(--ink);
+}
+
+.modalError {
+  background: #fee2e2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modalActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
 }
 
 .selfProtectedNote {

@@ -103,6 +103,18 @@ export function AuthProvider({ children }) {
     return authService.resendVerification(email)
   }, [])
 
+  const forgotPassword = useCallback(async (payload) => {
+    return authService.forgotPassword(payload)
+  }, [])
+
+  const completePasswordReset = useCallback(async (payload) => {
+    const result = await authService.completePasswordReset(payload)
+    if (result?.user) {
+      setUser(result.user)
+    }
+    return result
+  }, [])
+
   const updateProfile = useCallback(async (payload) => {
     const result = await authService.updateProfile(payload)
     if (result?.user) {
@@ -133,6 +145,8 @@ export function AuthProvider({ children }) {
       sendVerificationCode,
       verifyEmail,
       resendVerification,
+      forgotPassword,
+      completePasswordReset,
       updateProfile,
       logout,
       refreshUser,
@@ -147,6 +161,8 @@ export function AuthProvider({ children }) {
       sendVerificationCode,
       verifyEmail,
       resendVerification,
+      forgotPassword,
+      completePasswordReset,
       updateProfile,
       logout,
       refreshUser,
