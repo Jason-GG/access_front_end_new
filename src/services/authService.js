@@ -1,12 +1,12 @@
-import * as authApi from '../api/authApi'
-import { STORAGE_KEYS } from '../utils/constants'
-import { handleFromEmail, normalizeUserRole } from '../utils/helpers'
+import * as authApi from '../api/authApi.js'
+import { STORAGE_KEYS } from '../utils/constants.js'
+import { handleFromEmail, normalizeUserRole } from '../utils/helpers.js'
 import {
   clearStoredTokens,
   getStoredAccessToken,
   getStoredRefreshToken,
   storeTokens,
-} from './request'
+} from './request.js'
 
 function decodeUserFromJwt(token) {
   if (!token || typeof token !== 'string') return null
@@ -220,10 +220,28 @@ export async function fetchCurrentUser() {
 }
 
 /**
- * Send verification code to email for registration.
+ * Request a human verification challenge image for sign-up.
  */
-export async function sendVerificationCode(email) {
-  return authApi.sendVerificationCodeApi({ email })
+export async function createVerificationChallenge() {
+  return authApi.createVerificationChallengeApi()
+}
+
+/**
+ * Verify the user's answer to a human verification challenge.
+ */
+export async function verifyVerificationChallenge({ challengeId, answer, website }) {
+  return authApi.verifyVerificationChallengeApi({ challengeId, answer, website })
+}
+
+/**
+ * Send verification code to email for registration.
+ * Accepts either `{ email, verificationToken, turnstileToken, website }` or `(email, verificationToken)`.
+ */
+export async function sendVerificationCode(emailOrPayload, verificationToken) {
+  if (typeof emailOrPayload === 'object' && emailOrPayload !== null) {
+    return authApi.sendVerificationCodeApi(emailOrPayload)
+  }
+  return authApi.sendVerificationCodeApi({ email: emailOrPayload, verificationToken })
 }
 
 /**

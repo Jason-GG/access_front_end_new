@@ -323,8 +323,9 @@ export function BlackRedEaredFox({ svgStyle }) {
 
 // ---------------------------------------------------------------------------
 // White Normal Fox (f):
-// High-Staunton monochrome sculpture adorned with an exquisite half-queen
-// filigree tiara, refined vulpine muzzle, and soft inner-ear fluting.
+// High-Staunton fox sculpture adorned with an exquisite half-queen
+// filigree tiara, refined vulpine muzzle, and vivid cobalt-sapphire blue
+// inner-ear inlays.
 // ---------------------------------------------------------------------------
 export function WhiteNormalFox({ svgStyle }) {
   return (
@@ -375,23 +376,14 @@ export function WhiteNormalFox({ svgStyle }) {
           style={{ fill: '#ffffff', stroke: '#000000', strokeWidth: '1.5' }}
         />
 
-        {/* Inner Ears with Staunton Fluting Lines */}
+        {/* Blue-Eared Normal Fox: Cobalt Sapphire Inner Ears */}
         <path
           d="M 11.0,5.2 C 9.8,8.5 9.0,12.0 9.8,13.8 C 10.8,14.5 13.5,13.8 15.5,11.8 C 14.8,9.5 13.0,7.0 11.0,5.2 Z"
-          style={{ fill: '#ffffff', stroke: '#000000', strokeWidth: '1' }}
+          style={{ fill: '#1976d2', stroke: '#0d47a1', strokeWidth: '0.9' }}
         />
-        <path
-          d="M 11.5,8.0 C 10.8,10.2 10.5,12.0 11.2,12.8"
-          style={{ fill: 'none', stroke: '#000000', strokeWidth: '0.7' }}
-        />
-
         <path
           d="M 34.0,5.2 C 35.2,8.5 36.0,12.0 35.2,13.8 C 34.2,14.5 31.5,13.8 29.5,11.8 C 30.2,9.5 32.0,7.0 34.0,5.2 Z"
-          style={{ fill: '#ffffff', stroke: '#000000', strokeWidth: '1' }}
-        />
-        <path
-          d="M 33.5,8.0 C 34.2,10.2 34.5,12.0 33.8,12.8"
-          style={{ fill: 'none', stroke: '#000000', strokeWidth: '0.7' }}
+          style={{ fill: '#1976d2', stroke: '#0d47a1', strokeWidth: '0.9' }}
         />
 
         {/* Royal Half-Queen Tiara Diadem & Jewel */}
@@ -470,8 +462,8 @@ export function WhiteNormalFox({ svgStyle }) {
 
 // ---------------------------------------------------------------------------
 // Black Normal Fox (f):
-// Matching midnight charcoal sculpture with white tiara, silver fluting, and
-// poised vulpine gaze.
+// Matching midnight charcoal sculpture with white tiara, bright sky-azure
+// blue inner ears with white edges, and poised vulpine gaze.
 // ---------------------------------------------------------------------------
 export function BlackNormalFox({ svgStyle }) {
   return (
@@ -554,23 +546,14 @@ export function BlackNormalFox({ svgStyle }) {
           style={{ fill: 'none', stroke: '#ffffff', strokeWidth: '1.2' }}
         />
 
-        {/* Inner Ears with White Fluting Lines */}
+        {/* Bright Sky-Azure Blue Inner Ears with White Edge */}
         <path
           d="M 11.0,5.2 C 9.8,8.5 9.0,12.0 9.8,13.8 C 10.8,14.5 13.5,13.8 15.5,11.8 C 14.8,9.5 13.0,7.0 11.0,5.2 Z"
-          style={{ fill: 'none', stroke: '#ffffff', strokeWidth: '1' }}
+          style={{ fill: '#42a5f5', stroke: '#ffffff', strokeWidth: '1' }}
         />
-        <path
-          d="M 11.5,8.0 C 10.8,10.2 10.5,12.0 11.2,12.8"
-          style={{ fill: 'none', stroke: '#ffffff', strokeWidth: '0.7' }}
-        />
-
         <path
           d="M 34.0,5.2 C 35.2,8.5 36.0,12.0 35.2,13.8 C 34.2,14.5 31.5,13.8 29.5,11.8 C 30.2,9.5 32.0,7.0 34.0,5.2 Z"
-          style={{ fill: 'none', stroke: '#ffffff', strokeWidth: '1' }}
-        />
-        <path
-          d="M 33.5,8.0 C 34.2,10.2 34.5,12.0 33.8,12.8"
-          style={{ fill: 'none', stroke: '#ffffff', strokeWidth: '0.7' }}
+          style={{ fill: '#42a5f5', stroke: '#ffffff', strokeWidth: '1' }}
         />
 
         {/* Royal Half-Queen Tiara Diadem & Jewel in White */}

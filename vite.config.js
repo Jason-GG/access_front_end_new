@@ -160,7 +160,7 @@ function liveChessNewsPlugin() {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const defaultBackend =
-    mode === 'production' ? 'http://35.212.204.214:3000' : 'https://achess-dev.wguan.dpdns.org'
+    mode === 'production' ? 'https://achess.vip' : 'https://achess-dev.wguan.dpdns.org'
   const backend = env.VITE_BACKEND_URL || defaultBackend
 
   return {

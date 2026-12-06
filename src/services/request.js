@@ -1,4 +1,4 @@
-import { STORAGE_KEYS } from '../utils/constants'
+import { STORAGE_KEYS } from '../utils/constants.js'
 
 export const AUTH_SESSION_EVENT = 'achess:session-updated'
 
@@ -13,29 +13,54 @@ function notifySessionUpdated() {
 }
 
 const DEV_HOST = 'https://achess-dev.wguan.dpdns.org'
-const PROD_HOST = 'http://35.212.204.214:3000'
+const PROD_HOST = '/api'
 
-const isProd = import.meta.env.PROD || import.meta.env.MODE === 'production'
+const isProd =
+  (typeof import.meta.env !== 'undefined' && (import.meta.env.PROD || import.meta.env.MODE === 'production')) ||
+  false
 const defaultRemoteHost = isProd ? PROD_HOST : DEV_HOST
 
 // In development, default to '/api' to leverage the Vite dev proxy (avoiding CORS issues).
 // In production (or if VITE_API_BASE_URL is explicitly set), uses the resolved host.
-const DEFAULT_API_BASE = import.meta.env.DEV ? '/api' : defaultRemoteHost
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || DEFAULT_API_BASE
+const DEFAULT_API_BASE =
+  typeof import.meta.env !== 'undefined' && import.meta.env.DEV ? '/api' : defaultRemoteHost
+export const API_BASE_URL =
+  (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_API_BASE_URL) || DEFAULT_API_BASE
 
 export function getWebSocketBaseUrl() {
-  if (import.meta.env.VITE_WS_BASE_URL) {
+  if (typeof import.meta.env !== 'undefined' && import.meta.env.VITE_WS_BASE_URL) {
     return import.meta.env.VITE_WS_BASE_URL.replace(/\/+$/, '')
   }
   const base = API_BASE_URL.replace(/\/+$/, '')
   if (/^https?:\/\//i.test(base)) {
     return base.replace(/^http/i, 'ws')
   }
-  if (import.meta.env.DEV) {
-    return isProd ? 'ws://35.212.204.214:3000' : 'wss://achess-dev.wguan.dpdns.org'
+  if (typeof import.meta.env !== 'undefined' && import.meta.env.DEV) {
+    return isProd ? 'wss://achess.vip/api' : 'wss://achess-dev.wguan.dpdns.org'
   }
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   return `${protocol}//${window.location.host}${base}`
+}
+
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503])
+const SAFE_RETRY_METHODS = new Set(['GET', 'HEAD'])
+const DEFAULT_GATEWAY_RETRY_DELAYS_MS = [800, 1600]
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+export function formatHttpErrorMessage(status, data) {
+  if (typeof data === 'object' && data !== null && (data.error || data.message)) {
+    return data.error || data.message
+  }
+  if (status === 502 || status === 503) {
+    return 'Service is temporarily unavailable. Please wait a few seconds and try again.'
+  }
+  if (status === 504) {
+    return 'The server took too long to respond. Please try again.'
+  }
+  return `Request failed with status ${status}`
 }
 
 export class ApiError extends Error {
@@ -84,7 +109,9 @@ export async function refreshAccessToken() {
         body: JSON.stringify({ refreshToken }),
       })
       if (!refreshRes.ok) {
-        clearStoredTokens()
+        if (refreshRes.status === 400 || refreshRes.status === 401 || refreshRes.status === 403) {
+          clearStoredTokens()
+        }
         return null
       }
       const session = await refreshRes.json()
@@ -113,7 +140,6 @@ export async function refreshAccessToken() {
       notifySessionUpdated()
       return session.accessToken || null
     } catch {
-      clearStoredTokens()
       return null
     } finally {
       activeRefreshPromise = null
@@ -241,8 +267,16 @@ export async function request(endpoint, options = {}) {
     token: customToken,
     skipAuth = false,
     retryOnAuthFailure = true,
+    retryOnGatewayError,
+    gatewayRetryDelaysMs = DEFAULT_GATEWAY_RETRY_DELAYS_MS,
     ...customConfig
   } = options
+
+  const normalizedMethod = String(method || 'GET').toUpperCase()
+  const shouldRetryGateway =
+    typeof retryOnGatewayError === 'boolean'
+      ? retryOnGatewayError
+      : SAFE_RETRY_METHODS.has(normalizedMethod)
 
   const resolvedHeaders = {
     Accept: 'application/json',
@@ -265,6 +299,8 @@ export async function request(endpoint, options = {}) {
     cleanEndpoint !== '/auth/register' &&
     cleanEndpoint !== '/auth/send-verification-code' &&
     cleanEndpoint !== '/auth/send-code' &&
+    cleanEndpoint !== '/auth/verification-challenge' &&
+    cleanEndpoint !== '/auth/verification-challenge/verify' &&
     cleanEndpoint !== '/auth/verify-email' &&
     cleanEndpoint !== '/auth/resend-verification'
 
@@ -280,20 +316,32 @@ export async function request(endpoint, options = {}) {
   }
 
   const fetchConfig = {
-    method,
+    method: normalizedMethod,
     headers: resolvedHeaders,
     body: body && typeof body === 'object' && !(body instanceof FormData) ? JSON.stringify(body) : body,
     ...customConfig,
   }
 
   let response
-  try {
-    response = await fetch(url, fetchConfig)
-  } catch (networkError) {
-    throw new ApiError(
-      networkError.message || 'Network connection failed. Please check your internet or backend status.',
-      0,
-    )
+  const retryDelays = shouldRetryGateway ? gatewayRetryDelaysMs : []
+  for (let attempt = 0; attempt <= retryDelays.length; attempt += 1) {
+    try {
+      response = await fetch(url, fetchConfig)
+    } catch (networkError) {
+      throw new ApiError(
+        networkError.message || 'Network connection failed. Please check your internet or backend status.',
+        0,
+      )
+    }
+    if (
+      shouldRetryGateway &&
+      TRANSIENT_GATEWAY_STATUSES.has(response.status) &&
+      attempt < retryDelays.length
+    ) {
+      await sleep(retryDelays[attempt])
+      continue
+    }
+    break
   }
 
   if (response.status === 401 && retryOnAuthFailure && canRefreshEndpoint) {
@@ -325,9 +373,7 @@ export async function request(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const errorMessage =
-      (typeof data === 'object' && data !== null && (data.error || data.message)) ||
-      `Request failed with status ${response.status}`
+    const errorMessage = formatHttpErrorMessage(response.status, data)
     throw new ApiError(errorMessage, response.status, data)
   }
 

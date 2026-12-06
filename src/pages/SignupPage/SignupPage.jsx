@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/common/Button'
+import { HumanVerification } from '../../components/common/HumanVerification'
 import { Input } from '../../components/common/Input'
 import { useAuth } from '../../hooks/useAuth'
 import { ROUTES } from '../../utils/constants'
@@ -27,8 +28,11 @@ export function SignupPage() {
   const [errors, setErrors] = useState({})
   const [formError, setFormError] = useState(null)
   const [codeSentMessage, setCodeSentMessage] = useState(null)
+  const [codeErrorMessage, setCodeErrorMessage] = useState(null)
   const [sendingCode, setSendingCode] = useState(false)
   const [cooldown, setCooldown] = useState(0)
+  const [verificationToken, setVerificationToken] = useState(null)
+  const [challengeResetKey, setChallengeResetKey] = useState(0)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
@@ -45,20 +49,46 @@ export function SignupPage() {
       setErrors((prev) => ({ ...prev, email: emailError }))
       return
     }
+    if (!verificationToken) {
+      setCodeErrorMessage('Please complete the security verification below before clicking Verify Code.')
+      return
+    }
 
     setErrors((prev) => ({ ...prev, email: null }))
     setFormError(null)
     setCodeSentMessage(null)
+    setCodeErrorMessage(null)
     setSendingCode(true)
+    const tokenToConsume = verificationToken
     try {
-      const res = await sendVerificationCode(email.trim())
+      const res = await sendVerificationCode({
+        email: email.trim(),
+        verificationToken: tokenToConsume,
+      })
       setCodeSentMessage(res?.message || `Verification code sent to ${email.trim()}.`)
-      setCooldown(60)
+      setCooldown(Number(res?.cooldownSeconds) || 60)
+      setVerificationToken(null)
+      setChallengeResetKey((prev) => prev + 1)
     } catch (err) {
-      setErrors((prev) => ({
-        ...prev,
-        email: err.message || 'Failed to send verification code.',
-      }))
+      // Any token submitted to the server is either consumed or invalid/expired — require a fresh check.
+      setVerificationToken(null)
+      setChallengeResetKey((prev) => prev + 1)
+
+      const message = err.message || 'Failed to send verification code.'
+      if (err.status === 429 && Number(err.data?.retryAfterSeconds) > 0) {
+        const retrySec = Number(err.data.retryAfterSeconds)
+        if (retrySec <= 300) {
+          setCooldown(retrySec)
+        }
+        setCodeErrorMessage(message)
+      } else if (!err.status || err.status >= 500 || err.status === 403 || err.status === 429) {
+        setCodeErrorMessage(message)
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          email: message,
+        }))
+      }
     } finally {
       setSendingCode(false)
     }
@@ -118,8 +148,8 @@ export function SignupPage() {
       <p className="eyebrow">Member Registration</p>
       <h1 className={styles.title}>Sign Up</h1>
       <p className={styles.desc}>
-        Enter your email address and click <strong>Verify Code</strong> to receive a verification
-        code, then fill it in below to complete your sign up.
+        Enter your email address, complete the security verification below, then click{' '}
+        <strong>Verify Code</strong> to receive your sign-up code.
       </p>
 
       <form onSubmit={handleSignup} noValidate>
@@ -136,6 +166,7 @@ export function SignupPage() {
             onChange={(event) => {
               setEmail(event.target.value)
               if (errors.email) setErrors((prev) => ({ ...prev, email: null }))
+              if (codeErrorMessage) setCodeErrorMessage(null)
             }}
           />
           <Button
@@ -144,7 +175,8 @@ export function SignupPage() {
             size="md"
             className={styles.verifyCodeBtn}
             onClick={handleSendVerifyCode}
-            disabled={sendingCode || cooldown > 0 || !email.trim()}
+            disabled={sendingCode || cooldown > 0 || !email.trim() || !verificationToken}
+            title={!verificationToken ? 'Complete security verification below first' : undefined}
           >
             {sendingCode
               ? 'Sending…'
@@ -154,9 +186,26 @@ export function SignupPage() {
           </Button>
         </div>
 
+        <HumanVerification
+          verifiedToken={verificationToken}
+          resetSignal={challengeResetKey}
+          disabled={sendingCode}
+          onVerified={(token) => {
+            setVerificationToken(token)
+            setCodeErrorMessage(null)
+          }}
+          onReset={() => setVerificationToken(null)}
+        />
+
         {codeSentMessage && (
           <p className={styles.formSuccess} role="status">
             {codeSentMessage}
+          </p>
+        )}
+
+        {codeErrorMessage && (
+          <p className={styles.codeError} role="alert">
+            {codeErrorMessage}
           </p>
         )}
 

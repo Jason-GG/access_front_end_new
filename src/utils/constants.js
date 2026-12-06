@@ -15,6 +15,7 @@ export const ROUTES = {
   profile: '/profile',
   admin: '/admin',
   adminUsers: '/admin/users',
+  adminEmails: '/admin/emails',
 }
 
 export const STORAGE_KEYS = {

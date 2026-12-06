@@ -122,7 +122,8 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-shrink: 0;
   color: var(--ink);
   text-decoration: none;
 }

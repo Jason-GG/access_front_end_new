@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { AppLayout } from '../layouts/AppLayout'
 import { AuthLayout } from '../layouts/AuthLayout'
+import { AdminEmailsPage } from '../pages/AdminEmailsPage/AdminEmailsPage'
 import { AdminUsersPage } from '../pages/AdminUsersPage/AdminUsersPage'
 import { CommunityPage } from '../pages/CommunityPage/CommunityPage'
 import { DonatePage } from '../pages/DonatePage/DonatePage'
@@ -40,6 +41,7 @@ export function AppRouter() {
         <Route element={<AdminRoute />}>
           <Route path={ROUTES.admin} element={<Navigate to={ROUTES.adminUsers} replace />} />
           <Route path={ROUTES.adminUsers} element={<AdminUsersPage />} />
+          <Route path={ROUTES.adminEmails} element={<AdminEmailsPage />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

@@ -3,7 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-REMOTE_HOST="${REMOTE_HOST:-root@35.212.204.214}"
+REMOTE_HOST="${REMOTE_HOST:-root@35.212.159.52}"
 
 npm run build
 
@@ -23,7 +23,12 @@ rm -rf /var/www/html/*
 cp -r /root/dist/* /var/www/html/
 rm -rf /root/dist /root/dist.zip
 nginx -t
-systemctl reload nginx
+if systemctl is-active --quiet nginx; then
+  systemctl reload nginx
+else
+  systemctl restart nginx
+fi
+systemctl is-active --quiet nginx
 EOF
 
 rm -f dist.zip

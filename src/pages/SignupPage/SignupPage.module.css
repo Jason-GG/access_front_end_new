@@ -53,6 +53,16 @@
   border-left: 3px solid var(--sale);
 }
 
+.codeError {
+  color: var(--sale);
+  font-size: 14px;
+  margin: -10px 0 18px;
+  padding: 10px 12px;
+  background: rgba(229, 62, 62, 0.08);
+  border-left: 3px solid var(--sale);
+  line-height: 1.5;
+}
+
 .formSuccess {
   color: #1b7340;
   font-size: 14px;

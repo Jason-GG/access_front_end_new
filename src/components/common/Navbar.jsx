@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import blueFoxMark from '../../assets/blue-fox-mark.svg'
 import knightMark from '../../assets/knight-mark.svg'
 import { useAuth } from '../../hooks/useAuth'
 import { ROUTES } from '../../utils/constants'
@@ -52,9 +53,14 @@ export function Navbar() {
             {user ? (
               <>
                 {isAdmin && (
-                  <NavLink to={ROUTES.adminUsers} className={styles.utilityLink}>
-                    Admin Users
-                  </NavLink>
+                  <>
+                    <NavLink to={ROUTES.adminUsers} className={styles.utilityLink}>
+                      Admin Users
+                    </NavLink>
+                    <NavLink to={ROUTES.adminEmails} className={styles.utilityLink}>
+                      Admin Inbox
+                    </NavLink>
+                  </>
                 )}
                 <NavLink
                   to={ROUTES.profile}
@@ -109,6 +115,7 @@ export function Navbar() {
           <NavLink to={ROUTES.home} className={styles.brand} aria-label="Achess home">
             <img src={knightMark} className={styles.mark} alt="" />
             <span className={styles.brandName}>Achess</span>
+            <img src={blueFoxMark} className={styles.mark} alt="" />
           </NavLink>
 
           <nav className={styles.links} aria-label="Primary">
@@ -122,12 +129,20 @@ export function Navbar() {
               </NavLink>
             ))}
             {isAdmin && (
-              <NavLink
-                to={ROUTES.adminUsers}
-                className={({ isActive }) => cx(styles.link, isActive && styles.linkActive)}
-              >
-                Admin Users
-              </NavLink>
+              <>
+                <NavLink
+                  to={ROUTES.adminUsers}
+                  className={({ isActive }) => cx(styles.link, isActive && styles.linkActive)}
+                >
+                  Admin Users
+                </NavLink>
+                <NavLink
+                  to={ROUTES.adminEmails}
+                  className={({ isActive }) => cx(styles.link, isActive && styles.linkActive)}
+                >
+                  Admin Inbox
+                </NavLink>
+              </>
             )}
           </nav>
 

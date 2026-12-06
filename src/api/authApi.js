@@ -1,18 +1,50 @@
-import { httpClient } from '../services/request'
+import { httpClient } from '../services/request.js'
 
 /**
  * Auth API layer matching backend-README.md and OpenAPI specification
  */
 
 /**
- * Send a verification code to the user's email address before registration
- * @param {{ email: string }} data
- * @returns {Promise<{ message: string }>}
+ * Request a human verification challenge before sending an email verification code
+ * @returns {Promise<{ challengeId: string, svgDataUri: string, expiresInSeconds: number }>}
  */
-export async function sendVerificationCodeApi({ email }) {
-  return httpClient.post('/auth/send-verification-code', {
-    email: email.trim().toLowerCase(),
-  }, { skipAuth: true })
+export async function createVerificationChallengeApi() {
+  return httpClient.post('/auth/verification-challenge', {}, { skipAuth: true })
+}
+
+/**
+ * Verify a human verification challenge answer to receive a single-use proof token
+ * @param {{ challengeId: string, answer: string, website?: string }} data
+ * @returns {Promise<{ verificationToken: string, expiresInSeconds: number }>}
+ */
+export async function verifyVerificationChallengeApi({ challengeId, answer, website }) {
+  return httpClient.post(
+    '/auth/verification-challenge/verify',
+    {
+      challengeId: String(challengeId || '').trim(),
+      answer: String(answer || '').trim(),
+      ...(website ? { website } : {}),
+    },
+    { skipAuth: true },
+  )
+}
+
+/**
+ * Send a verification code to the user's email address before registration
+ * @param {{ email: string, verificationToken?: string, turnstileToken?: string, website?: string }} data
+ * @returns {Promise<{ message: string, cooldownSeconds?: number }>}
+ */
+export async function sendVerificationCodeApi({ email, verificationToken, turnstileToken, website }) {
+  return httpClient.post(
+    '/auth/send-verification-code',
+    {
+      email: email.trim().toLowerCase(),
+      ...(verificationToken ? { verificationToken: verificationToken.trim() } : {}),
+      ...(turnstileToken ? { turnstileToken: turnstileToken.trim() } : {}),
+      ...(website ? { website } : {}),
+    },
+    { skipAuth: true },
+  )
 }
 
 /**

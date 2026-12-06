@@ -91,8 +91,8 @@ export function AuthProvider({ children }) {
     return result
   }, [])
 
-  const sendVerificationCode = useCallback(async (email) => {
-    return authService.sendVerificationCode(email)
+  const sendVerificationCode = useCallback(async (emailOrPayload, verificationToken) => {
+    return authService.sendVerificationCode(emailOrPayload, verificationToken)
   }, [])
 
   const verifyEmail = useCallback(async (token) => {

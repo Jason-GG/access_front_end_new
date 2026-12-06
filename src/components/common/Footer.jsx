@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import blueFoxMark from '../../assets/blue-fox-mark.svg'
 import knightMark from '../../assets/knight-mark.svg'
 import { ROUTES } from '../../utils/constants'
 import styles from './Footer.module.css'
@@ -46,6 +47,7 @@ export function Footer() {
           <p className={styles.brand}>
             <img src={knightMark} className={styles.mark} alt="" />
             <span className={styles.brandName}>Achess</span>
+            <img src={blueFoxMark} className={styles.mark} alt="" />
           </p>
           <p className={styles.tagline}>
             A chess club for players who train like athletes. Play, learn, compete.
